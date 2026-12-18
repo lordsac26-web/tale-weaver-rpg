@@ -37,7 +37,24 @@ export function mergeCanonicalDetail(fallback = {}, canonical = null) {
 }
 
 export function useCanonicalSpellCatalog() {
-  const query = useQuery({ queryKey: ['canonical-spell-catalog'], queryFn: () => base44.entities.Spell.list('name', 1000), staleTime: 0, refetchOnMount: 'always' });
+  const query = useQuery({
+    queryKey: ['canonical-spell-catalog'],
+    // Page through the whole catalog: a single 1,000-record window silently
+    // truncated detail resolution for every spell past the cut.
+    queryFn: async () => {
+      const spells = [];
+      let cursor = null;
+      for (let page = 0; page < 10; page += 1) {
+        const result = await base44.entities.Spell.filter({}, { sort: 'name', limit: 500, ...(cursor ? { cursor } : {}) });
+        spells.push(...result.items);
+        if (!result.has_more) break;
+        cursor = result.next_cursor;
+      }
+      return spells;
+    },
+    staleTime: 0,
+    refetchOnMount: 'always',
+  });
   return { ...query, spells: query.data || [] };
 }
 

@@ -77,9 +77,13 @@ export default function SpellManagement() {
     if (!char) { navigate(-1); return; }
     setCharacter(char);
 
-    // Load all known spells
-    const knownSpells = char.spells_known || [];
-    const allSpells = await base44.entities.Spell.list('-level', 1000);
+    // Load only the spells this character knows. Querying by name avoids the
+    // 1,000-record list window, which silently dropped known spells once the
+    // catalog filled up with duplicate records.
+    const knownSpells = (char.spells_known || []).filter(Boolean);
+    const allSpells = knownSpells.length
+      ? await base44.entities.Spell.filter({ name: { $in: knownSpells } }, '-level', 500)
+      : [];
     const characterSpells = allSpells.filter(s => knownSpells.includes(s.name));
     setSpells(characterSpells);
     setLoading(false);
