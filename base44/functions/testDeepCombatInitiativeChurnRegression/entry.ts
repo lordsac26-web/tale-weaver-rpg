@@ -6,7 +6,9 @@ const ordered = (entries) => [...entries].sort((a, b) => b.initiative - a.initia
 export default async function testDeepCombatInitiativeChurnRegression(req) {
   const results = []; const cleanup = { records: [], created: 0, cleanup_absent: true };
   try {
-    await req.json().catch(() => ({})); const base44 = createClientFromRequest(req); const db = base44.asServiceRole; const before = await protectedSnapshot(db);
+    await req.json().catch(() => ({})); const base44 = createClientFromRequest(req); const db = base44.asServiceRole;
+    const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
+    const before = await protectedSnapshot(db);
     for (let seed = 1; seed <= 100; seed++) {
       const rng = deterministic(seed);
       for (const round of [1,2,5,10]) {

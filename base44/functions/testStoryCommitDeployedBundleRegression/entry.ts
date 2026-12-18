@@ -6,6 +6,7 @@ const fetchText = async (url) => { const response = await fetch(url, { cache: 'n
 
 export default async function testStoryCommitDeployedBundleRegression(req) {
   const base44 = createClientFromRequest(req); const before = await hashValue(await readProtectedDndState(base44.asServiceRole));
+  const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
   try {
     await req.json().catch(() => ({})); const page = new URL(APP_URL); page.searchParams.set('__story_commit_gate', String(Date.now())); const html = await fetchText(page.href);
     const sources = [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*(["'])([^"']+)\1[^>]*>/gi)].map((match) => match[2]);

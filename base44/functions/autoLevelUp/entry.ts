@@ -182,15 +182,12 @@ Deno.serve(async (req) => {
       return Response.json({ error: 'No character_id provided' }, { status: 400 });
     }
 
-    // C2 fix: direct frontend calls must be authenticated and own the character.
-    // Automation payloads (body.event) run without a user session — they keep
-    // service role, unchanged, so the XP-change automation still works.
-    const isAutomation = !!body.event;
-    let authedUser = null;
-    if (!isAutomation) {
-      authedUser = await base44.auth.me();
-      if (!authedUser) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    // Authorization never branches on a client-supplied flag: a `body.event`
+    // payload is forgeable, so EVERY invocation must come from an authenticated
+    // caller who owns the character. There is no unauthenticated automation path.
+    const isAutomation = false;
+    const authedUser = await base44.auth.me();
+    if (!authedUser) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
     // When called from an entity automation, check if XP actually changed
     // to avoid unnecessary processing on non-XP updates
@@ -206,12 +203,10 @@ Deno.serve(async (req) => {
     const character = await base44.asServiceRole.entities.Character.get(character_id);
     if (!character) return Response.json({ error: 'Character not found' }, { status: 404 });
 
-    // C2 fix: for direct calls, verify the caller OWNS this character before any
-    // service-role write. (Character RLS keys on created_by; created_by_id also checked.)
-    if (!isAutomation) {
-      const ownsCharacter = character.created_by_id === authedUser.id || character.created_by === authedUser.email;
-      if (!ownsCharacter) return Response.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    // Verify the caller OWNS this character before any service-role write.
+    // (Character RLS keys on created_by; created_by_id also checked.)
+    const ownsCharacter = character.created_by_id === authedUser.id || character.created_by === authedUser.email;
+    if (!ownsCharacter) return Response.json({ error: 'Forbidden' }, { status: 403 });
  
     // Multiclass: gating, proficiency bonus, and XP use TOTAL character level
     // (primary + all secondary class levels) per 5e rules. Per-class levels

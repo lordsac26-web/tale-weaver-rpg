@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
 import { evidenceEntries, materializeSceneCandidates } from '../../shared/story/sceneEvidence.ts';
 import { buildGroundedContext } from '../../shared/story/groundedSceneContext.ts';
 import { resolveGroundedAction } from '../../shared/story/groundedAction.ts';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 /**
  * Owner-authorized materialization of the final-necrosis ritual set, Oct 31.
@@ -34,8 +35,11 @@ export default async function materializeNecroticRitualObjects(req) {
 
     const character = await base44.asServiceRole.entities.Character.get(characterId);
     if (!character) return Response.json({ error: 'Character not found' }, { status: 404 });
-    const session = await base44.asServiceRole.entities.GameSession.get(characterId === character.id ? (payload.session_id || (await base44.asServiceRole.entities.GameSession.filter({ character_id: character.id }, '-updated_date', 1))[0]?.id) : payload.session_id);
+    // A caller-supplied character_id must never reach another player's record.
+    if (!characterBelongsToUser(character, user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const session = await base44.asServiceRole.entities.GameSession.get(payload.session_id || (await base44.asServiceRole.entities.GameSession.filter({ character_id: character.id }, '-updated_date', 1))[0]?.id);
     if (!session) return Response.json({ error: 'Session not found' }, { status: 404 });
+    if (session.character_id !== character.id) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     // ---- A1. The carried tuning fork, provenanced to the sentence that created it.
     const forkPresent = [...(character.inventory || []), ...(character.stowed_items || [])].some((item) => norm(item?.name) === norm(FORK_NAME));

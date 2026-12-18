@@ -12,6 +12,7 @@ export default async function testAmmunitionStackRegression(req) {
   const fixtures = []; const cleanup = []; const results = [];
   try {
     const base44 = createClientFromRequest(req); await req.json().catch(() => ({}));
+    const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
     const beforeProtected = await hash(await readProtected(base44));
     const acquired = addAmmunition([], { name: 'Arrows (20)', category: 'Ammunition' }, 1);
     results.push({ name: 'one acquired Arrows (20) catalog pack becomes twenty explicit individual arrows', pass: acquired.length === 1 && acquired[0].name === 'Arrows' && acquired[0].quantity === 20 && acquired[0].unit === 'arrow' && acquired[0].stack_semantics === 'individual' && acquired[0].pack_size === 20 });

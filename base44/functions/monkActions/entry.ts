@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { statMod, rollD20 } from '../../shared/dice.ts';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 // Monk Actions — Ki-powered abilities extracted from combatEngine to keep that
 // file within size limits. Flurry of Blows stays in the engine (it needs the
@@ -15,6 +16,7 @@ Deno.serve(async (req) => {
 
   const character = await base44.asServiceRole.entities.Character.get(character_id);
   if (!character) return Response.json({ error: 'Forbidden' }, { status: 403 });
+  if (!characterBelongsToUser(character, user)) return Response.json({ error: 'Character does not belong to the authenticated user' }, { status: 403 });
 
   const level = character.level || 1;
   const minLevel = action === 'stunning_strike' ? 5 : 2;
@@ -29,6 +31,10 @@ Deno.serve(async (req) => {
     return Response.json({ error: 'These abilities can only be used in combat.', invalid: true }, { status: 400 });
   }
   const combatLog = await base44.asServiceRole.entities.CombatLog.get(combat_id);
+  // Combat-scoped abilities must touch only this character's own fight.
+  if (!combatLog || (combatLog.character_id && combatLog.character_id !== character.id)) {
+    return Response.json({ error: 'Combat does not belong to this character' }, { status: 403 });
+  }
 
   // ─── PATIENT DEFENSE (PHB p.78) ─────────────────────────────────────────────
   // Bonus action: spend 1 Ki to gain the effects of the Dodge action. Does NOT end the turn.

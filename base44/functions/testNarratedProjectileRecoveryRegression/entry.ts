@@ -12,6 +12,7 @@ const arrows = { name:'Arrows', category:'Ammunition', stackable:true, unit:'arr
 
 export default async function testNarratedProjectileRecoveryRegression(req) {
   const base44=createClientFromRequest(req); const fixtures=[]; const cleanup=[]; const results=[];
+  const user=await base44.auth.me(); if(!user)return Response.json({error:'Unauthorized'},{status:401}); if(user.role!=='admin')return Response.json({error:'Admin access required'},{status:403});
   try {
     await req.json().catch(()=>({})); const protectedBefore=await hash(await readProtectedDndState(base44.asServiceRole));
     const make=async(label, inventory=[dagger], turn=0, location='Test Clearing')=>{

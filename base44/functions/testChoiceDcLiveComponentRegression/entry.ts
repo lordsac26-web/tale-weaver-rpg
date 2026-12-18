@@ -11,6 +11,7 @@ const oneDc = (text) => (text.match(/\bDC\b/gi) || []).length === 1 && (text.mat
 export default async function testChoiceDcLiveComponentRegression(req) {
   const base44 = createClientFromRequest(req);
   await req.json().catch(() => ({}));
+  const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
   const before = await hashValue(await readProtectedDndState(base44.asServiceRole));
   const screenshotChoices = [
     { skill_check: 'Investigation DC16', dc: 'DC16', expected: 'INVESTIGATION DC 16' },

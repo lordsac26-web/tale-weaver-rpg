@@ -56,8 +56,8 @@ export default function CharacterPortraitGenerator({ character, onClose, onSaveP
       : `High fantasy character portrait: ${character?.name}, a ${character?.race} ${character?.class}. ${raceVisual}. ${classVisual}. Pose: ${pose?.desc}. Style: rich oil painting, cinematic lighting, highly detailed, heroic fantasy art. No text, no UI.`;
 
     try {
-      const result = await base44.integrations.Core.GenerateImage({ prompt });
-      setImageUrl(result.url);
+      const result = await base44.functions.invoke('generateAppArtwork', { kind: 'portrait', prompt });
+      setImageUrl(result.data.url);
     } catch (e) {
       console.error('Portrait generation failed:', e);
     }

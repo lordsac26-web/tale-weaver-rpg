@@ -38,10 +38,10 @@ export default function StepPortrait({ character, set }) {
     const fullPrompt = buildFullPrompt();
 
     try {
-      const result = await base44.integrations.Core.GenerateImage({ prompt: fullPrompt });
-      if (result?.url) {
-        setGeneratedUrl(result.url);
-        set('portrait', result.url);
+      const result = await base44.functions.invoke('generateAppArtwork', { kind: 'portrait', prompt: fullPrompt });
+      if (result?.data?.url) {
+        setGeneratedUrl(result.data.url);
+        set('portrait', result.data.url);
       } else {
         setError('Generation failed. Please try again with a simpler portrait description.');
       }

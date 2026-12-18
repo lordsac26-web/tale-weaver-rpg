@@ -51,15 +51,15 @@ Style: detailed, atmospheric, award-winning fantasy concept art, rich colors, pa
     );
 
     try {
-      const result = await base44.integrations.Core.GenerateImage({ prompt: buildPrompt(recentNarration) });
-      setImageUrl(result.url);
+      const result = await base44.functions.invoke('generateAppArtwork', { kind: 'scene', prompt: buildPrompt(recentNarration) });
+      setImageUrl(result.data.url);
     } catch (e) {
       // Fallback: drop the scene description entirely and render the location only,
       // so a single filtered word can't block every attempt.
       try {
         const fallbackScene = `An atmospheric view of ${session?.current_location || 'a fantasy realm'}, with ${character?.name} the ${character?.race} ${character?.class} standing resolute.`;
-        const result = await base44.integrations.Core.GenerateImage({ prompt: buildPrompt(fallbackScene) });
-        setImageUrl(result.url);
+        const result = await base44.functions.invoke('generateAppArtwork', { kind: 'scene', prompt: buildPrompt(fallbackScene) });
+        setImageUrl(result.data.url);
       } catch (e2) {
         setError('The vision was lost in the mists... try again.');
       }

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.57';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 /**
  * Reconciliation for the Oct 31 ~13:25 ET attack-routing failure (owner, same session).
@@ -26,6 +27,10 @@ export default async function reconcileOwnerAttackRoutingFailure(req) {
     const session = await base44.asServiceRole.entities.GameSession.get(sessionId);
     if (!session) return Response.json({ error: 'Session not found' }, { status: 404 });
     const db = base44.asServiceRole;
+    // Ownership chain: GameSession → Character → caller. A caller-supplied
+    // session_id must never let one player rewrite another player's ledger.
+    const ownerCharacter = await db.entities.Character.get(session.character_id);
+    if (!ownerCharacter || !characterBelongsToUser(ownerCharacter, user)) return Response.json({ error: 'Forbidden' }, { status: 403 });
 
     const worldState = session.world_state || {};
     const receipts = worldState.__skill_check_receipts || [];

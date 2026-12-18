@@ -10,6 +10,7 @@ export default async function testThrownWeaponRegression(req) {
   const fixtures = []; const cleanup = []; const results = [];
   try {
     const base44 = createClientFromRequest(req); await req.json().catch(() => ({}));
+    const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
     const protectedBefore = await hash(await readProtected(base44));
     const make = async (label, inventory = [dagger, legacy, { name: 'Arrows', quantity: 0 }, { name: 'Rope', quantity: 1 }]) => {
       const character = await base44.asServiceRole.entities.Character.create({ name: `ThrownQA_${label}_${Date.now()}`, race: 'Human', class: 'Ranger', level: 5, hp_max: 30, hp_current: 30, inventory, equipped: { weapon: dagger }, long_rest_abilities: {}, is_active: false });

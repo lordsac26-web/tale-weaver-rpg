@@ -11,6 +11,7 @@ export default async function testUnifiedStorySkillResolutionRegression(req) {
   try {
     const base44=createClientFromRequest(req); const db=base44.asServiceRole; const user=await base44.auth.me(); await req.json().catch(()=>({}));
     if(!user) return Response.json({error:'Unauthorized'},{status:401});
+    if(user.role!=='admin') return Response.json({error:'Admin access required'},{status:403});
     const protectedBefore=await hash(await readProtected(db)); const token=`UnifiedStoryQA_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
     const make=async(label,{broken=false,expired=false,duplicate=false}={})=>{
       const character=await base44.entities.Character.create({name:`${token}_${label}`,race:'Human',class:'Ranger',level:5,strength:14,dexterity:19,proficiency_bonus:3,skills:{Stealth:'proficient',Athletics:'proficient'},hp_max:44,hp_current:27,xp:0,inventory:[],conditions:[],active_modifiers:[],is_active:false});

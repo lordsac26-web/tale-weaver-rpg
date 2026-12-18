@@ -11,6 +11,7 @@ export default async function testPwtVoidStalkerHideHandoffRegression(req) {
   const fixtures=[]; const cleanup=[]; const results=[];
   try {
     const base44=createClientFromRequest(req); const db=base44.asServiceRole; const user=await base44.auth.me(); await req.json().catch(()=>({}));
+    if(!user)return Response.json({error:'Unauthorized'},{status:401}); if(user.role!=='admin')return Response.json({error:'Admin access required'},{status:403});
     const protectedBefore=await hash(await readProtected(db)); const token=`VoidHideQA_${Date.now()}_${Math.random().toString(36).slice(2,7)}`;
     const canonicalResponse=await handlePwtHideAuditRequest({base44,user,rawBody:{mode:'dry_run',character_id:PROTECTED[0],session_id:PROTECTED[1],combat_log_id:PROTECTED[2],request_id:`${token}:canonical-contract`}}); const canonicalBody=await canonicalResponse.json();
     results.push({name:'deployed-style canonical snake_case payload reaches guard evaluation',pass:[200,409].includes(canonicalResponse.status)&&canonicalBody.writes===0&&!canonicalBody.expected_fields,detail:{status:canonicalResponse.status,failed_guards:canonicalBody.failed_guards||[],error:canonicalBody.error||null}});

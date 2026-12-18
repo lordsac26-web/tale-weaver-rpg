@@ -7,6 +7,7 @@ import { hashValue, PROTECTED_DND_IDS, readProtectedDndState } from '../../share
 
 export default async function testNarratedStoryInventoryCommitRegression(req) {
   const base44 = createClientFromRequest(req); const db = base44.asServiceRole; const fixtures=[]; const cleanup=[]; const results=[];
+  const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
   try {
     await req.json().catch(() => ({})); const protectedBefore = await hashValue(await readProtectedDndState(db)); const tag=`StoryInventoryQA_${Date.now()}`;
     const make=async(label, inventory=[{name:'Arrows',quantity:11,category:'Ammunition',stackable:true,unit:'arrow',stack_semantics:'individual'}])=>{const character=await db.entities.Character.create({name:`${tag}_${label}`,race:'Human',class:'Ranger',level:5,hp_max:44,hp_current:44,inventory,long_rest_abilities:{},is_active:false});const session=await db.entities.GameSession.create({character_id:character.id,title:`${tag}_${label}`,story_log:[],world_state:{},is_active:false});fixtures.push(['GameSession',session.id],['Character',character.id]);return {character,session};};

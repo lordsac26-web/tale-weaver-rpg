@@ -10,6 +10,7 @@ export default async function testItemRecoveryRegression(req) {
   try {
     await req.json();
     const base44 = createClientFromRequest(req);
+    const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
     const token = `ItemRecoveryQA_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const protectedBefore = await hash(await readProtected(base44));
     const character = await base44.asServiceRole.entities.Character.create({ name: token, race: 'Human', class: 'Rogue', level: 3, hp_max: 20, hp_current: 20, inventory: [{ name: 'Arrows', category: 'Ammunition', quantity: 27, stackable: true }, { name: 'Sling Bullets', category: 'Ammunition', quantity: 10, stackable: true }], long_rest_abilities: {}, is_active: false });

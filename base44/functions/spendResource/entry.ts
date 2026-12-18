@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 /**
  * spendResource — server-authoritative spending of limited class resources.
@@ -23,6 +24,7 @@ Deno.serve(async (req) => {
 
     const character = await base44.asServiceRole.entities.Character.get(character_id);
     if (!character) return Response.json({ error: 'Character not found' }, { status: 404 });
+    if (!characterBelongsToUser(character, user)) return Response.json({ error: 'Character does not belong to the authenticated user' }, { status: 403 });
 
     const statMod = (s) => Math.floor(((s || 10) - 10) / 2);
     const charClass = (character.class || '').toLowerCase();

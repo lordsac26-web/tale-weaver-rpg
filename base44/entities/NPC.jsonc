@@ -120,7 +120,21 @@
       "items": {
         "type": "object"
       },
-      "description": "Hidden information revealed under conditions"
+      "description": "Hidden information revealed under conditions",
+      "rls": {
+        "read": {
+          "$or": [
+            {
+              "created_by_id": "{{user.id}}"
+            },
+            {
+              "user_condition": {
+                "role": "admin"
+              }
+            }
+          ]
+        }
+      }
     },
     "dialogue_history": {
       "type": "array",

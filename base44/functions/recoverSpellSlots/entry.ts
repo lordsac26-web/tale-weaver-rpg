@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 // Spell slot progression by class and level
 const SPELL_SLOTS_BY_CLASS = {
@@ -34,6 +35,10 @@ Deno.serve(async (req) => {
 
     if (!character) {
       return Response.json({ error: 'Character not found' }, { status: 404 });
+    }
+
+    if (!characterBelongsToUser(character, user)) {
+      return Response.json({ error: 'Character does not belong to the authenticated user' }, { status: 403 });
     }
 
     const charClass = character.class;

@@ -7,6 +7,7 @@ const dcTokens = (value) => (String(value || '').match(/\bDC\s*\d+\b/gi) || []).
 export default async function testChoiceDcDisplayRegression(req) {
   const base44 = createClientFromRequest(req);
   await req.json().catch(() => ({}));
+  const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
   const before = await hashValue(await readProtectedDndState(base44.asServiceRole));
   const cases = [
     ['clean skill + structured DC', { skill_check: 'Investigation', dc: 16 }, 'INVESTIGATION DC 16'],

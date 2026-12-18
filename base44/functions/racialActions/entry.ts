@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.31';
 import { statMod, rollD20, rollDice, condName } from '../../shared/dice.ts';
+import { characterBelongsToUser } from '../../shared/combat/authGuard.ts';
 
 // Racial Actions — active racial abilities (Aasimar transformations, Healing Hands,
 // Hungry Jaws, Fury of the Small, Draconic Cry, Shell Defense). Kept separate from
@@ -14,6 +15,14 @@ Deno.serve(async (req) => {
 
   const character = await base44.asServiceRole.entities.Character.get(character_id);
   if (!character) return Response.json({ error: 'Forbidden' }, { status: 403 });
+  if (!characterBelongsToUser(character, user)) return Response.json({ error: 'Character does not belong to the authenticated user' }, { status: 403 });
+  // Combat-scoped abilities must touch only this character's own fight.
+  if (combat_id) {
+    const combatCheck = await base44.asServiceRole.entities.CombatLog.get(combat_id);
+    if (!combatCheck || (combatCheck.character_id && combatCheck.character_id !== character.id)) {
+      return Response.json({ error: 'Combat does not belong to this character' }, { status: 403 });
+    }
+  }
   const race = character.race || '';
   const level = character.level || 1;
   const sra = character.short_rest_abilities || {};

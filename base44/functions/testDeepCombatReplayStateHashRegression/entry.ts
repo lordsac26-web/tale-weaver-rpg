@@ -8,7 +8,9 @@ const weapon = { name: 'Regression Sword', damage_dice: '1d6', damage_type: 'sla
 export default async function testDeepCombatReplayStateHashRegression(req) {
   const results = []; const fixtures = []; let db; let beforeProtected;
   try {
-    await req.json().catch(() => ({})); const base44 = createClientFromRequest(req); db = base44.asServiceRole; beforeProtected = await protectedSnapshot(db);
+    await req.json().catch(() => ({})); const base44 = createClientFromRequest(req); db = base44.asServiceRole;
+    const user = await base44.auth.me(); if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 }); if (user.role !== 'admin') return Response.json({ error: 'Admin access required' }, { status: 403 });
+    beforeProtected = await protectedSnapshot(db);
     for (const seed of [11,29,47,83,101]) for (const level of [1,5,11,17,20]) {
       const token = fixtureToken(`DeepReplay_${seed}_${level}`); const character = await db.entities.Character.create({ name: token, race: 'Human', class: 'Fighter', level, strength: 18, dexterity: 14, constitution: 14, proficiency_bonus: level >= 17 ? 6 : level >= 13 ? 5 : level >= 9 ? 4 : level >= 5 ? 3 : 2, hp_max: 80, hp_current: 80, armor_class: 16, inventory: [{ name: 'fixture inventory', quantity: 1 }], conditions: [], active_modifiers: [], is_active: false });
       const session = await db.entities.GameSession.create({ character_id: character.id, title: token, in_combat: true, combat_state: {}, story_log: [{ request_id: `${token}:story`, text: 'fixture' }], is_active: false });
